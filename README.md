@@ -75,7 +75,7 @@ Projects are stored on your device, not inside the program. Cells belong to one 
 
 ### Web app (PWA)
 
-Host the PWA files over HTTPS (for example with GitHub Pages), open the address, then choose **Install app** or **Add to Home Screen**. It works offline after the first visit.
+Go to [the GitHub page](https://zenhub101.github.io/silicon-simulator-3d/), open the browser menu (top-right or bottom-right, looks like three dots), then choose **Install app** or **Add to Home Screen**. Don't choose **Add Shortcut** or **Add to Home Screen**, because that only gives a browser shortcut, not the app.
 
 ### Windows and Linux
 
