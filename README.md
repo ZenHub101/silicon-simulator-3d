@@ -1,13 +1,14 @@
 # Silicon Simulator 3D
-
-A 3D sandbox for learning chip layout at the transistor level. Version 1.0.0, by **ZenPy101**.
-
+ 
+A 3D sandbox for learning chip layout at the transistor level. Version 1.0.1, by **ZenPy101**.
+ 
 Many simulators either ask you to configure voltage, current and power, or ignore power lines entirely. This one sits in between: you must wire VDD and GND, but transistors act as simple switches, so there are no resistors or power supplies to tune.
-
+ 
 New to transistors? Watch [this explanation video](https://www.youtube.com/watch?v=_Pqfjer8-O4).
 
 ## Features
-
+ 
+- Drag placed cells to move them, undo and redo, and keyboard shortcuts (listed in the tutorial)
 - 3D layout with silicon, gate and up to 8 metal layers, on an unbounded grid
 - Instant, Propagation and Clocked simulation modes
 - Reusable cells with a cell library and version history
@@ -58,9 +59,9 @@ With **Select / rotate**, drag to turn and tilt, and tap a part to trace its wir
 1. Tap **New cell** (or use what is on the sheet), build the circuit, and include its pins.
 2. Type a name and tap **Save cell**.
 3. Place it from the **Cell library**.
-
+ 
 A placed cell shows its insides. Its pins become terminals: **orange** for VDD, **black** for GND, **gold** for the rest. Its transistors stay off until its VDD and GND are connected.
-
+ 
 Saving a changed cell creates a new version. Placed copies update automatically if the new version fits; otherwise they are marked **outdated**. Make room, then tap the copy with Select to update it. You can restore earlier versions still in the history.
 
 ## Your data
