@@ -1,0 +1,270 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Silicon Simulator 3D</title>
+<meta name="claude:search" content="A 3D transistor-level logic sandbox for learning chip layout. Place silicon, gates, metal and power rails on layers, watch signals, and save versioned reusable cells.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
+*{box-sizing:inherit}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;display:flex;flex-direction:column}
+div{display:flex;flex-wrap:wrap;gap:4px;padding:4px 8px;align-items:center}
+button,input,select{font:inherit;color:var(--fg);background:var(--ui);border:1px solid #8886;border-radius:4px;padding:5px 9px;max-width:100%}
+button[aria-pressed=true]{background:var(--on);color:#fff}
+section{position:fixed;inset:0;overflow:auto;background:var(--bg);padding:max(12px,env(safe-area-inset-top,0px)) 12px 24px;z-index:2}section div{border-bottom:1px solid #8884}section input{width:11em}
+body>canvas{flex:1;min-height:200px;width:100%;touch-action:none}
+textarea{width:100%;height:60px}#msg{min-height:2.6em}
+:root{--bg:#0d1716;--fg:#e3efec;--ui:#172523;--on:#14897f;--line:#d7fff522;--gold:#e0b43c}
+button,input,select{border:1px solid var(--line);border-radius:8px;min-height:36px;padding:6px 12px}
+button{cursor:pointer;font-weight:550}button:hover{border-color:var(--on)}button:active{transform:translateY(1px)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button[aria-pressed=true]{border-color:transparent}
+body>div{flex:none;gap:6px}
+#layers,#tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}#layers>*,#tools>*{flex:none}
+#layers{border-bottom:1px solid var(--line)}#layers button{border-radius:99px;font:600 12px ui-monospace,monospace}
+body>canvas{background:radial-gradient(var(--line) 1px,transparent 1.5px) 0 0/18px 18px;border-block:1px solid var(--line)}
+#msg{font-size:13px;padding:6px 12px;border-left:3px solid var(--gold)}
+section{background:radial-gradient(var(--line) 1px,transparent 1.5px) 0 0/22px 22px var(--bg);padding-inline:max(16px,calc(50% - 360px))}
+section h1,section h2{font-family:ui-monospace,monospace;letter-spacing:-.02em;margin:16px 0}
+#menu h1{text-align:center;margin:12vh 0 24px;font-size:clamp(26px,8vw,44px)}
+#menu h1::after{content:'';display:block;width:120px;height:6px;margin:16px auto 0;background:repeating-linear-gradient(90deg,var(--gold) 0 14px,transparent 14px 22px)}
+#menu>button{display:block;margin:auto;padding:12px 48px;font-size:17px;background:var(--on);color:#fff}
+section div{background:var(--ui);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;gap:8px}
+#menu div:not(:last-of-type) input{flex:1 1 100%;font-size:17px;font-weight:600}
+#menu div:last-of-type{border-style:dashed;margin-top:20px}
+#menu div:not(:last-of-type) button:first-of-type{background:var(--on);color:#fff}
+#menu div:not(:last-of-type) button:last-of-type,#lib div button:last-of-type{margin-left:auto;color:#d9483b}
+#lib>button{float:right;margin-top:-52px}
+#lib div canvas{width:80px;height:80px;background:#0d1716;border:2px solid var(--gold);border-radius:8px}
+#lib div input{flex:1;min-width:8em;font-weight:600}#lib div span{font:12px ui-monospace,monospace;opacity:.7}
+#menu>button{margin-bottom:10px;width:min(100%,240px)}#menu>button.back{display:inline-block;width:auto;margin:0;padding:6px 14px;font-size:14px;background:var(--ui);color:var(--fg)}section a{color:var(--on);font-weight:600}
+article{background:var(--ui);border:1px solid var(--line);border-radius:14px;padding:16px}article h3{margin:0 0 6px;font-size:15px}article p{margin:0;line-height:1.55;opacity:.85}
+#menu div.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;counter-reset:s;background:none;border:0;padding:0;margin:0}
+.steps article{counter-increment:s;border-top:4px solid var(--gold)}.steps article::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;margin-bottom:10px;border-radius:6px;background:var(--on);color:#fff;font:700 14px ui-monospace,monospace}
+.video{display:flex;flex-direction:column;gap:4px;padding:18px;margin-bottom:14px;border-radius:14px;background:var(--on);text-decoration:none}section a.video{color:#fff}.video span{font-size:12px;opacity:.8}
+.about{text-align:center;max-width:460px;margin:6vh auto;border-top:6px solid var(--gold);padding:28px}.about i{display:block;width:56px;height:56px;margin:auto;border-radius:10px;background:var(--on);border:8px double var(--gold)}article.about h3{margin:22px 0 6px;font:600 13px ui-monospace,monospace;color:var(--gold)}.ver{display:inline-block;padding:3px 12px;border:1px solid var(--line);border-radius:99px;font:12px ui-monospace,monospace}
+#simbar{gap:16px;font:600 12px ui-monospace,monospace}#simbar label:not([hidden]){display:flex;align-items:center;gap:8px}
+#mode{appearance:none;cursor:pointer;font-weight:600;padding-right:32px;border-color:var(--gold);border-radius:99px;background:linear-gradient(45deg,transparent 50%,var(--gold) 50%) right 16px center/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,var(--gold) 50%) right 11px center/5px 5px no-repeat var(--ui)}
+#freq{width:6em}
+#menu div.emblem{display:flex;flex-direction:column;background:none;border:0;padding:0;margin:0}.emblem label{cursor:pointer}.emblem img{display:block;width:96px;height:96px;object-fit:contain;margin:auto}.emblem small{display:block;margin-top:6px;opacity:.6}#menu div.emblem button{margin:0;color:var(--fg);background:var(--ui)}
+.about img.logo{display:block;width:170px;max-width:100%;margin:auto}
+</style>
+<div id="layers"></div><div id="tools"></div>
+<div id="simbar"><label>Mode <select id="mode" autocomplete="off"><option value="instant">Instant</option><option value="prop">Propagation</option><option value="clock">Clocked</option></select></label><label id="clk" hidden>Clock <input id="freq" type="text" inputmode="decimal" value="0.5" autocomplete="off" size="4"><span>Hz</span></label></div>
+<canvas></canvas>
+<div id="msg" role="status"></div>
+<div><button data-a="l">⟲</button><button data-a="r">⟳</button><button data-a="+">+</button><button data-a="-">−</button><span id="saved" style="font-size:12px;opacity:.7"></span><button data-a="menu">Menu</button><button data-a="lib">Cell library</button><button data-a="lite" aria-pressed="false">Lite graphics</button><button data-a="home">Find circuit</button><button data-a="top">Top view</button><button data-a="undo">Undo</button><button data-a="redo">Redo</button><button data-a="clear">Clear sheet</button></div>
+<div><input id="name" placeholder="Cell name" size="12"><label>Spare space <input id="pad" type="number" min="0" max="8" value="0" style="width:4em"></label><button data-a="newcell">New cell</button><button data-a="save">Save cell</button><button data-a="saveas">Save as new</button><button data-a="main">Back to sheet</button></div>
+<section id="menu"></section><section id="lib" hidden></section>
+<script>
+if(window.__TAURI__){const c=window.__TAURI__.core;
+window.nativeStore={load:()=>c.invoke('load'),save:text=>c.invoke('save',{text}),exportFile:(name,data)=>c.invoke('export_file',{name,data})};
+document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(a){e.preventDefault();window.__TAURI__.opener.openUrl(a.href)}})}
+</script>
+<script>
+const W=24,H=18,$=s=>document.querySelector(s),cv=$('canvas'),g=cv.getContext('2d'),J=JSON.stringify,copy=o=>JSON.parse(J(o));
+const N=()=>2+(S.metals||2);let I,pid=null,pick=null,restoreV;
+const TOOLS={n:['N silicon',[0]],p:['P silicon',[0]],g:['Gate',[1]],w:['Wire',[2,3]],via:['Via down',[2,3]],V:['VDD',[2,3]],G:['GND',[2,3]],I:['Input',[2,3]],O:['Output',[2,3]],C:['Clock',[2,3]],cell:['Place cell',[0,1,2,3]],sel:['Select / rotate',[0,1,2,3]],x:['Erase',[0,1,2,3]],tog:['Toggle input',[0,1,2,3]]};
+const COL={n:'#3678b8',p:'#2e9461',g:'#d9573c',w:'#4b525a',V:'#d8961f',G:'#222a33',I:'#8a5cc2',O:'#b8487e',C:'#0e9fb5'};
+let fut=[],lite=false,busy=false,stroking=false,pushed=false,saveT,mode='instant',mem={},clk=0,freq=.5,nextStep=0,nextEdge=0;
+let S={main:{p:{},c:[]},cells:{},next:1},edit=null,draft,layer=2,tool='w',yaw=.5,pitch=.7,zoom=1,hl=null,hist=[],sim,sel=null,inputs={},boxes=[];
+function demo(){const p=S.main.p,s=(l,x,y,t)=>p[[l,x,y]]=t;
+for(let x=8;x<13;x++){s(0,x,5,'p');s(0,x,11,'n')}
+for(let y=5;y<12;y++){s(1,10,y,'g');s(2,12,y,'w')}
+s(2,6,8,'I');for(let x=7;x<10;x++)s(2,x,8,'w');s(2,10,8,'w+');
+s(2,8,5,'V+');s(2,8,11,'G+');s(2,12,5,'w+');s(2,12,11,'w+');s(2,13,8,'w');s(2,14,8,'O')}
+const doc=()=>edit?draft:S.main,latest=id=>S.cells[id].latest,ver=(id,v)=>S.cells[id].ver[v];
+function say(t){$('#msg').textContent=t;const n=$('#libmsg');if(n)n.textContent=t}
+const rd=k=>{try{return localStorage.getItem(k)}catch(e){return null}},wr=(k,v)=>{try{localStorage.setItem(k,v);backup();return true}catch(e){say('Saving failed. Export your project to keep a copy.');return false}};
+function store(){clearTimeout(saveT);saveT=setTimeout(flush,700)}
+function flush(){clearTimeout(saveT);if(pid&&wr('ss3d:'+pid,J(S))&&wr('ss3d-d:'+pid,J(edit&&{edit,draft,name:$('#name').value})))$('#saved').textContent='✓ Autosaved'}
+function push(){if(stroking){if(pushed)return;pushed=true}fut=[];hist.push(J([S,draft,edit]));if(hist.length>40)hist.shift()}
+const topL=v=>Math.max(0,...Object.keys(v.p).map(k=>parseInt(k)),...v.c.map(i=>topL(ver(i.id,i.v))));
+const uses=(d,id)=>d.c.some(i=>i.id==id||uses(ver(i.id,i.v),id));
+const pins=v=>Object.entries(v.p).filter(e=>'VGIOC'.includes(e[1][0]));
+const inR=(x,y,i,v)=>x>=i.x&&y>=i.y&&x<i.x+v.w&&y<i.y+v.h;
+function fits(d,i,v){const a=ver(i.id,i.v);
+return !d.c.some(j=>{if(j===i)return;const b=ver(j.id,j.v);return i.x<j.x+b.w&&j.x<i.x+v.w&&i.y<j.y+b.h&&j.y<i.y+v.h})
+&&!Object.keys(d.p).some(k=>{const[l,x,y]=k.split(',').map(Number);return l<=topL(v)&&inR(x,y,i,v)})
+&&pins(a).every(([k,t])=>v.p[k]&&v.p[k][0]==t[0])}
+/* flatten cells into tiles; pins link the inner net to the outer one */
+function flat(d,pre,ox,oy,T,L){for(const[k,t]of Object.entries(d.p)){const[l,x,y]=k.split(',').map(Number),key=pre+[l,x+ox,y+oy];T[key]={t:t[0],via:t[1],l,x:x+ox,y:y+oy,pre,key}}
+d.c.forEach((i,n)=>{const v=ver(i.id,i.v),q=pre+n+'/';flat(v,q,ox+i.x,oy+i.y,T,L);
+for(const[k,t]of pins(v)){const[l,x,y]=k.split(',').map(Number),c=[l,x+ox+i.x,y+oy+i.y];L.push([q+c,pre+c,t[0]=='V'?1:t[0]=='G'?0:null,q]);T[pre+c]||={t:'w',l,x:c[1],y:c[2],pre,key:pre+c,pin:t[0]}}})}
+function finder(){const P={};const f=a=>{while(P[a]&&P[a]!=a)a=P[a]=P[P[a]]||P[a];return a};return[f,(a,b)=>{P[f(a)]=f(b)}]}
+function run(){const T={},L=[];flat(doc(),'',0,0,T,L);
+const[f,u]=finder(),sw=[],ch=t=>t.l==0&&T[t.pre+[1,t.x,t.y]];
+for(const k in T){const t=T[k];
+for(const[dx,dy]of[[1,0],[0,1],[-1,0],[0,-1]]){const o=T[t.pre+[t.l,t.x+dx,t.y+dy]];if(!o)continue;
+if(t.l==0){if(o.t!=t.t)continue;if(ch(t))sw.push([t,o]);else if(!ch(o))u(k,o.key)}else u(k,o.key)}
+if(t.via){const d=t.l>2?[t.l-1]:[1,0];for(const l of d){const o=t.pre+[l,t.x,t.y];if(T[o]){u(k,o);break}}}}
+L.forEach(([a,b])=>u(a,b));const need=L.filter(x=>x[2]!=null);
+let val={},bad=new Set,R,changed=false;const timed=mode!='instant',names={};if(timed)for(const k in T)if(k in mem)val[f(k)]=mem[k];let ni=0,no=0;
+for(const k in T){const t=T[k];if(!t.pre&&t.t=='I')names[k]=String.fromCharCode(65+ni++%26);if(!t.pre&&t.t=='O')names[k]='Y'+ ++no;if(!t.pre&&t.t=='C')names[k]='CLK'}
+for(let n=0;n<(timed?1:60);n++){const[r,m]=finder();R=a=>r(f(a));
+for(const[a,b]of sw){let on=need.every(x=>!a.pre.startsWith(x[3])||val[f(x[1])]===x[2]);for(const c of[a,b])if(ch(c)){const v=val[f(c.pre+[1,c.x,c.y])];on&&=v===(c.t=='n'?1:0)}if(on)m(f(a.key),f(b.key))}
+const src={};for(const k in T){const t=T[k];if(t.pre)continue;const v=t.t=='V'?1:t.t=='G'?0:t.t=='C'&&mode=='clock'?clk:'IC'.includes(t.t)?(inputs[k]|0):null;if(v!==null){const q=R(k);src[q]=q in src&&src[q]!==v?'X':v}}
+const nv={};for(const k in T){const q=R(k);nv[f(k)]=q in src?src[q]:'Z'}
+bad=new Set(Object.keys(nv).filter(k=>nv[k]!==(val[k]??'Z')));val=nv;if(!bad.size&&n)break}
+if(timed){bad=new Set;for(const k in T){const v=val[f(k)];if(mem[k]!==v)changed=true;mem[k]=v}}
+sim={T,names,f,changed,v:t=>bad.has(f(t.key))?'U':val[f(t.key)]};
+const all=Object.values(T).map(sim.v),out=Object.keys(names).filter(k=>T[k].t=='O').map(k=>names[k]+' = '+sim.v(T[k]));
+if(!timed||changed)say((need.some(x=>val[f(x[1])]!==x[2])?'A placed cell has no power: connect its VDD and GND terminals. ':'')+(all.includes('X')?'Short circuit: the red path connects VDD (or a 1) to GND (or a 0). ':'')+(all.includes('U')?'Unstable: purple signals never settle. Check for a feedback loop. ':'')+(out.join(', ')||'Add an output to read a result.')+(edit?'  Editing cell: '+(S.cells[edit]?.name||'new, not saved yet'):''))}
+let s,cx,cy,dpr;
+let D=45;const Z=[0,.55],HT=[.5,.45];for(let i=0;i<8;i++){Z.push(1.7+i*1.1);HT.push(.3)}
+function P(x,y,z){const a=x-fx,b=y-fy,c=Math.cos(yaw),n=Math.sin(yaw),v=a*n+b*c,S1=Math.sin(pitch),C=Math.cos(pitch),k=D/(D-v*C-z*S1);return[cx+s*k*(a*c-b*n),cy+s*k*(v*S1-z*C)]}
+function poly(p,fill,line){g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(line||!(lite||busy)){g.strokeStyle=line||'#0005';g.stroke()}}
+function box(x,y,z,w,d,h,col){const c=[[x,y],[x+w,y],[x+w,y+d],[x,y+d]];
+if(!(lite||busy))c.forEach((a,i)=>{const b=c[(i+1)%4],q=[P(...a,z),P(...b,z),P(...b,z+h),P(...a,z+h)];if(q.reduce((t,p,j)=>{const r=q[(j+1)%4];return t+p[0]*r[1]-r[0]*p[1]},0)>0){poly(q,col);poly(q,'#0004')}});
+poly(c.map(a=>P(...a,z+h)),col)}
+let queued;function draw(){if(!queued)queued=requestAnimationFrame(()=>{queued=0;paint()})}
+function paint(){dpr=lite?.75:busy?1:Math.min(devicePixelRatio||1,1.5);const w=cv.clientWidth,h=cv.clientHeight;const W2=Math.round(w*dpr),H2=Math.round(h*dpr);if(cv.width!=W2||cv.height!=H2){cv.width=W2;cv.height=H2}g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W2,H2);g.setTransform(dpr,0,0,dpr,0,0);
+zoom=Math.max(.2,Math.min(4,zoom));D=45/Math.min(zoom,1);s=Math.min(w/(W+5),h/(H*.85))*zoom;cx=w/2;cy=h/2;
+const R=Math.min(Math.ceil(Math.max(w,h)/s),D*.6|0),gx=Math.round(fx),gy=Math.round(fy);
+g.beginPath();for(let i=-R;i<=R;i++){g.moveTo(...P(gx+i,gy-R,0));g.lineTo(...P(gx+i,gy+R,0));g.moveTo(...P(gx-R,gy+i,0));g.lineTo(...P(gx+R,gy+i,0))}g.strokeStyle='#8884';g.stroke();
+const net=hl&&sim.T[hl]?sim.f(hl):null,al=(l,t)=>net?(t&&sim.f(t.key)==net?1:.15):l==layer?1:l>layer?.35:.6;
+const byL={};for(const t of Object.values(sim.T))if(seen(t.x,t.y))(byL[t.l]||=[]).push({x:t.x,y:t.y,t});
+for(let l=0;l<N();l++){
+const items=byL[l]||[];
+for(const{t}of items)if(t.via){const o=(l>2?[l-1]:[1,0]).find(m=>sim.T[t.pre+[m,t.x,t.y]]);if(o!==undefined){g.globalAlpha=al(l,t);box(t.x+.35,t.y+.35,Z[o]+HT[o],.3,.3,Z[l]-Z[o]-HT[o],'#c5ccd2')}}
+const d=o=>o.x*Math.sin(yaw)+o.y*Math.cos(yaw);items.sort((a,b)=>d(a)-d(b)||!!a.t.pin-!!b.t.pin);
+for(const o of items){
+const t=o.t,v=sim.v(t),k=t.pin||t.t,z=Z[l],m=l>1?.22:.12,col=v=='X'?'#e3242b':COL[t.pin||t.pre&&'VGIOC'.includes(k)?'w':k];g.globalAlpha=al(l,t);
+const arm=(dx,dy)=>{const n=sim.T[t.pre+[l,t.x+dx,t.y+dy]];if(n&&(l||n.t==t.t))box(t.x+(dx<0?0:dx>0?1-m:m),t.y+(dy<0?0:dy>0?1-m:m),z,dx?m:1-2*m,dy?m:1-2*m,HT[l],col)};
+const far=[[1,0],[-1,0],[0,1],[0,-1]].map(d=>[d,d[0]*Math.sin(yaw)+d[1]*Math.cos(yaw)]);
+far.filter(a=>a[1]<0).forEach(a=>arm(...a[0]));box(t.x+m,t.y+m,z,1-2*m,1-2*m,HT[l],col);far.filter(a=>a[1]>=0).forEach(a=>arm(...a[0]));
+const cap=t.pin&&!t.pre?.14:0;if(cap)box(t.x+.1,t.y+.1,z+HT[l],.8,.8,cap,v=='X'?'#e3242b':t.pin=='V'?'#f0762c':t.pin=='G'?'#05080a':'#e0b43c');
+const q=P(t.x+.5,t.y+.5,z+HT[l]+cap);g.fillStyle=v===1?'#ffe14a':v===0?'#07131f':v=='U'?'#d53cf0':'transparent';if(lite||busy){if(v!='Z'&&v!='X')g.fillRect(q[0]-s*.15,q[1]-s*.15,s*.3,s*.3)}else{g.beginPath();g.arc(...q,s*.17,0,7);g.fill();g.strokeStyle=v=='Z'?'#fff':'#0008';g.stroke()}
+if(t.via){g.strokeStyle='#fff';g.strokeRect(q[0]-s*.3,q[1]-s*.3,s*.6,s*.6)}
+if('VGIOC'.includes(k)&&!t.pre){g.fillStyle='#fff';g.font=`bold ${Math.max(10,s*.55)}px system-ui`;g.textAlign='center';g.fillText(k=='V'?'VDD':k=='G'?'GND':sim.names[t.key]||k,q[0],q[1]-s*.25)}}}
+g.globalAlpha=1;
+for(const i of doc().c){const v=ver(i.id,i.v);if(!near(i.x+v.w,i.y+v.h))continue;const old=i.v<latest(i.id),col=old?'#d08a20':'#2f8fd0';g.setLineDash([5,4]);poly([[i.x,i.y],[i.x+v.w,i.y],[i.x+v.w,i.y+v.h],[i.x,i.y+v.h]].map(a=>P(...a,0)),0,col);g.setLineDash([]);g.fillStyle=col;g.font='bold 12px system-ui';g.textAlign='center';g.fillText(S.cells[i.id].name+' v'+i.v+(old?' (outdated)':''),...P(i.x+v.w/2,i.y+v.h+.5,0))}}
+let fx=W/2,fy=H/2;
+function move(dx,dy){const u=dx/s,v=dy/s/Math.sin(pitch),c=Math.cos(yaw),n=Math.sin(yaw);fx-=u*c+v*n;fy-=v*c-u*n}
+const near=(x,y)=>((x-fx)*Math.sin(yaw)+(y-fy)*Math.cos(yaw))*Math.cos(pitch)<D*.6;
+function seen(x,y){if(!near(x,y))return false;const q=P(x+.5,y+.5,0);return q[0]>-90&&q[1]>-90&&q[0]<cx*2+90&&q[1]<cy*2+90}
+function home(){const k=Object.keys(doc().p).map(k=>k.split(',').map(Number)),a=[...k.map(q=>[q[1],q[2]]),...doc().c.map(i=>[i.x,i.y])];if(!a.length)return;const mid=j=>(Math.min(...a.map(q=>q[j]))+Math.max(...a.map(q=>q[j]))+1)/2;fx=mid(0);fy=mid(1)}
+function ui(){const b=(t,on,f)=>{const e=document.createElement('button');e.textContent=t;e.setAttribute('aria-pressed',on);e.onclick=f;return e};
+layer=Math.min(layer,N()-1);if(!TOOLS[tool][1].includes(Math.min(layer,2)))tool=layer==0?'n':layer==1?'g':'w';
+$('#layers').replaceChildren(...Array.from({length:N()},(_,l)=>b(l<2?['Silicon','Gate'][l]:'Metal '+(l-1),l==layer,()=>{layer=l;ui();draw()})));if(N()<10)$('#layers').append(b('+ Metal',false,()=>{push();S.metals=N()-1;layer=N()-1;refresh()}));
+$('#tools').replaceChildren(...Object.entries(TOOLS).filter(e=>e[1][1].includes(Math.min(layer,2))).map(([k,v])=>b(v[0],k==tool,()=>{tool=k;ui()})));}
+function refresh(){run();ui();draw();store()}
+function place(x,y){const d=doc();const k=''+[layer,x,y],n=d.c.findIndex(i=>inR(x,y,i,ver(i.id,i.v))),i=d.c[n];
+if(tool=='sel'){const t=sim.T[k];hl=t?k:null;draw();if(i){sel=i;if(i.v<latest(i.id)){const v=latest(i.id);if(fits(d,i,ver(i.id,v))){push();i.v=v;refresh();say('Updated to v'+v+'.')}else say('This copy is outdated and v'+v+' does not fit here. Make room, then tap it again.')}else say(S.cells[i.id].name+' v'+i.v+' is up to date.')}return}
+if(tool=='x'){if(d.p[k]){push();delete d.p[k]}else if(i&&layer<=topL(ver(i.id,i.v))){push();d.c.splice(n,1)}else return;return refresh()}
+if(tool=='cell'){const id=pick,c=S.cells[id];if(!c)return say('Choose a cell in the Cell library.');
+if(edit&&(id==edit||uses(ver(id,c.latest),edit)))return say('A cell cannot contain itself.');
+const v=ver(id,c.latest),ni={id,v:c.latest,x,y};
+if(!fits(d,{...ni},v))return say('It does not fit here. It needs '+v.w+' × '+v.h+' free tiles, from this corner.');
+push();d.c.push(ni);return refresh()}
+if(i&&layer<=topL(ver(i.id,i.v)))return say('A cell occupies this spot. Route over it on a higher layer.');
+let t=tool;if(t=='via'){if(!d.p[k])return say('Place a wire or pin first, then add the via to it.');t=d.p[k][0]+'+'}
+else if(t=='w'&&d.p[k])return;
+if(d.p[k]==t)return;push();d.p[k]=t;refresh()}
+function hit(e,l=layer){const r=cv.getBoundingClientRect(),z=Z[l]+HT[l],X=(e.clientX-r.left-cx)/s,Y=(e.clientY-r.top-cy)/s,c=Math.cos(yaw),n=Math.sin(yaw),S1=Math.sin(pitch),C=Math.cos(pitch),v=(Y*(D-z*S1)+D*z*C)/(D*S1+Y*C),u=X*(D-v*C-z*S1)/D;
+return[Math.floor(u*c+v*n+fx),Math.floor(-u*n+v*c+fy)]}
+function tap(e){if(tool=='tog'){for(let l=N()-1;l>1;l--){const k=''+[l,...hit(e,l)];if('IC'.includes(sim.T[k]?.t)){inputs[k]^=1;return refresh()}}return say('Tap an input to flip it.')}
+for(let l=N()-1;l>=0;l--)if(sim.T[[l,...hit(e,l)]]){layer=l;ui();break}place(...hit(e))}
+let d;const pts=new Map;
+cv.oncontextmenu=e=>e.preventDefault();
+cv.onwheel=e=>{e.preventDefault();zoom*=e.deltaY<0?1.1:.9;draw()};
+cv.onpointerdown=e=>{stroking=true;pushed=false;pts.set(e.pointerId,e);cv.setPointerCapture(e.pointerId);if(pts.size>1){d.multi=1;return}const[x,y]=hit(e);d={e,orbit:tool=='sel'||e.button>0||e.shiftKey,last:''+[x,y]}};
+cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const o=[...pts.values()].find(q=>q.pointerId!=e.pointerId);pts.set(e.pointerId,e);const dx=e.clientX-p.clientX,dy=e.clientY-p.clientY;
+if(o){busy=true;const far=q=>Math.hypot(q.clientX-o.clientX,q.clientY-o.clientY);zoom*=far(e)/(far(p)||1);move(dx/2,dy/2);return draw()}
+if(d.multi||!d.moved&&Math.hypot(e.clientX-d.e.clientX,e.clientY-d.e.clientY)<8)return;
+if(d.e.shiftKey||d.e.button==1){move(dx,dy);d.moved=1;return draw()}
+if(d.move){const m=d.move,h=hit(e,m.l),i=m.i,nx=m.ox+h[0]-m.x,ny=m.oy+h[1]-m.y,px=i.x,py=i.y;d.moved=1;busy=true;if(nx!=px||ny!=py){i.x=nx;i.y=ny;const ok=fits(doc(),i,ver(i.id,i.v));i.x=px;i.y=py;if(ok){push();i.x=nx;i.y=ny;hl=null;refresh()}}return}
+busy=true;if(d.orbit){yaw+=dx*.008;pitch=Math.max(.3,Math.min(1.57,pitch+dy*.006));d.moved=1;return draw()}
+if(tool=='cell'||tool=='tog')return;if(!d.moved)place(...hit(d.e));d.moved=1;const h=hit(e);if(''+h!=d.last){d.last=''+h;place(...h)}};
+cv.onpointerup=e=>{if(pts.delete(e.pointerId)&&!d.moved&&!d.multi&&e.button!=2)tool=='sel'||tool=='tog'?tap(d.e):place(...hit(d.e))};
+cv.onpointercancel=e=>pts.delete(e.pointerId);
+const depth=id=>1+Math.max(0,...ver(id,latest(id)).c.map(i=>depth(i.id)));
+/* update every copy that fits, innermost cells first */
+function sync(skip){let ok=0,no=0;const up=d=>{let ch=0;for(const i of d.c){const v=latest(i.id);if(i.v<v){if(fits(d,i,ver(i.id,v))){i.v=v;ok++;ch=1}else no++}}return ch};
+for(const id of Object.keys(S.cells).sort((a,b)=>depth(a)-depth(b))){if(id==skip)continue;const d=copy(ver(id,latest(id)));if(up(d))S.cells[id].ver[++S.cells[id].latest]=d}
+up(S.main);return ok+' copies updated, '+no+' need attention.'}
+function prune(){const used=new Set,see=d=>d.c.forEach(i=>{const k=i.id+':'+i.v;if(!used.has(k)){used.add(k);see(ver(i.id,i.v))}});see(S.main);
+for(const c of Object.values(S.cells))Object.values(c.ver).slice(-5).forEach(see);
+for(const[id,c]of Object.entries(S.cells))Object.keys(c.ver).slice(0,-5).forEach(v=>{if(!used.has(id+':'+v))delete c.ver[v]})}
+const canon=v=>J([Object.entries(v.p).sort(),v.c.map(J).sort(),v.w,v.h]);
+function save(asNew){const d=doc(),name=$('#name').value.trim()||(!asNew&&S.cells[edit]?.name||'');
+if(!name)return say('Type a cell name first.');
+const id=S.cells[edit]&&!asNew?edit:null;
+if(Object.entries(S.cells).some(([k,c])=>k!=id&&c.name==name))return say('That name is taken.');
+const pts=[...Object.keys(d.p).map(k=>{const[,x,y]=k.split(',').map(Number);return[x,y,x+1,y+1]}),...d.c.map(i=>{const v=ver(i.id,i.v);return[i.x,i.y,i.x+v.w,i.y+v.h]})];
+if(!pts.length)return say('Nothing to save yet.');
+const old=id&&ver(id,latest(id)),pad=+$('#pad').value||0;
+const ox=Math.min(...pts.map(q=>q[0]),old?old.ox:1/0),oy=Math.min(...pts.map(q=>q[1]),old?old.oy:1/0);
+const v={p:{},c:d.c.map(i=>({...i,x:i.x-ox,y:i.y-oy})),ox,oy,w:Math.max(...pts.map(q=>q[2]+pad-ox),old?old.ox+old.w-ox:0),h:Math.max(...pts.map(q=>q[3]+pad-oy),old?old.oy+old.h-oy:0)};
+for(const[k,t]of Object.entries(d.p)){const[l,x,y]=k.split(',').map(Number);v.p[[l,x-ox,y-oy]]=t}
+if(old&&canon(old)==canon(v)){const renamed=S.cells[id].name!=name;if(renamed){push();S.cells[id].name=name;refresh()}return say(renamed?'Renamed. No new version.':'No changes, so no new version.')}
+push();let msg;
+if(id){const c=S.cells[id];c.name=name;c.ver[++c.latest]=v;msg='Saved v'+c.latest+'. '+sync(id)}
+else{const n='c'+S.next++;S.cells[n]={name,latest:1,ver:{1:v}};if(edit)edit=n;msg='Saved '+name+' v1.'}
+pick=id||'c'+(S.next-1);prune();refresh();say(msg)}
+function open(id){const v=copy(ver(id,latest(id)));draft={p:{},c:v.c.map(i=>({...i,x:i.x+v.ox,y:i.y+v.oy}))};for(const[k,t]of Object.entries(v.p)){const[l,x,y]=k.split(',').map(Number);draft.p[[l,x+v.ox,y+v.oy]]=t}edit=id;inputs={};$('#name').value=S.cells[id].name;home();refresh()}
+const A={l:()=>yaw-=.4,r:()=>yaw+=.4,'+':()=>zoom*=1.25,'-':()=>zoom/=1.25,top:()=>{pitch=pitch>1.5?.7:1.57;yaw=0},
+home:()=>{home();draw()},
+lite(){lite=!lite;wr('ss3d-lite',lite?'1':'0');$('[data-a=lite]').setAttribute('aria-pressed',lite);draw()},
+newcell(){push();edit='new';draft={p:{},c:[]};inputs={};mem={};hl=null;$('#name').value='';fx=W/2;fy=H/2;refresh();say('New empty cell. Build it, type a name, then tap Save cell.')},
+undo(){const h=hist.pop();if(h){fut.push(J([S,draft,edit]));[S,draft,edit]=JSON.parse(h);refresh()}},
+redo(){const h=fut.pop();if(h){hist.push(J([S,draft,edit]));[S,draft,edit]=JSON.parse(h);refresh()}},
+clear(){push();const d=doc();d.p={};d.c=[];refresh()},
+save:()=>save(),saveas:()=>save(true),
+main(){edit=null;inputs={};$('#name').value='';refresh();say('Back on the sheet. Unsaved cell edits were discarded; Undo does not reopen them.')},
+edit(){const id=pick;if(id){push();open(id)}},
+del(){const id=pick;if(!id)return;const w=Object.entries(S.cells).filter(([k,c])=>k!=id&&Object.values(c.ver).some(v=>v.c.some(i=>i.id==id))).map(e=>e[1].name);
+if(S.main.c.some(i=>i.id==id))w.unshift('the main sheet');if(edit&&draft.c.some(i=>i.id==id))w.unshift('the open cell');
+if(w.length)return say('Cannot delete: still used in '+w.join(', ')+' (including version history).');push();delete S.cells[id];if(edit==id)edit=null;refresh()},
+restore(){const id=pick,c=S.cells[id],n=restoreV;if(!c)return;if(canon(c.ver[n])==canon(c.ver[c.latest]))return say('v'+n+' matches the latest version.');
+push();c.ver[++c.latest]=copy(c.ver[n]);const m=sync(id);if(edit==id)open(id);else refresh();say('v'+n+' restored as v'+c.latest+'. '+m)},
+lib:()=>lib(),menu:()=>{store();menu()}};
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{A[b.dataset.a]();if(['l','r','+','-','top'].includes(b.dataset.a))draw()});
+new ResizeObserver(()=>sim&&draw()).observe(cv);
+function el(tag,text,fn){const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e}
+function add(name,data){const id='p'+I.next++;if(wr('ss3d:'+id,data)){I.list[id]=name;wr('ss3d',J(I))}}
+function load(id){flush();S=JSON.parse(rd('ss3d:'+id));pid=id;edit=hl=pick=null;hist=[];fut=[];inputs={};mem={};layer=2;fx=W/2;fy=H/2;$('#name').value='';const a=JSON.parse(rd('ss3d-d:'+id)||'null');if(a&&(S.cells[a.edit]||a.edit=='new')){edit=a.edit;draft=a.draft;$('#name').value=a.name}$('#menu').hidden=true;home();refresh()}
+async function exportP(id){const note=t=>$('#menu').append(el('p',t));try{const d=await window.claude?.use('downloads');const filename=I.list[id].replace(/[^\w-]+/g,'_')+'.json',data=J({name:I.list[id],data:JSON.parse(rd('ss3d:'+id))});if(window.nativeStore?.exportFile)note('Saved to '+await window.nativeStore.exportFile(filename,data));else if(d)await d.save({filename,data});else if(window.claude)note('File saving is not available here. Sign in to Claude and try again.');else{const a=el('a','');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}}catch(e){note('The file was not saved.')}}
+function menu(list){flush();const m=$('#menu');m.hidden=false;m.replaceChildren(el('h1','Silicon Simulator 3D'));if(!list)return m.append(el('button','Projects',()=>menu(1)),el('button','Tutorial',()=>page('Tutorial',TUT)),el('button','About',()=>page('About',ABOUT)));const back=el('button','← Back',()=>menu());back.className='back';m.append(back);
+for(const[id,n]of Object.entries(I.list)){const row=el('div',''),title=el('input','');title.value=n;title.setAttribute('aria-label','Project name');title.onchange=()=>{const s=title.value.trim();if(s){I.list[id]=s;wr('ss3d',J(I))}menu(1)};row.append(title,el('button','Open',()=>load(id)),el('button','Duplicate',()=>{add(n+' copy',rd('ss3d:'+id));menu(1)}),el('button','Export file',()=>exportP(id)),el('button','Delete',function(){if(this.textContent=='Delete'){this.textContent='Tap again to delete';return}delete I.list[id];wr('ss3d',J(I));try{localStorage.removeItem('ss3d:'+id)}catch(e){}if(pid==id)pid=null;menu(1)}));m.append(row)}
+const row=el('div',''),name=el('input',''),file=el('input','');name.placeholder='New project name';file.type='file';file.accept='.json';
+file.onchange=async()=>{try{const o=JSON.parse(await file.files[0].text()),d=o.data||o;if(!d.main.p||!d.main.c||!d.cells)throw 0;add(o.name||'Imported',J(d));menu(1)}catch(e){m.append(el('p','That file is not a project export.'))}};
+row.append(name,el('button','New project',()=>{add(name.value.trim()||'Untitled',J({main:{p:{},c:[]},cells:{},next:1}));menu(1)}),el('span','Import a file:'),file);m.append(row)}
+const TUT=[['Layers','Pick a layer, then a tool. Silicon holds N and P strips, Gate sits above them, Metal carries wires.'],['Make a transistor','Draw a gate across a silicon strip. An N transistor turns on with 1, a P transistor with 0.'],['Connect','Neighbors on the same layer connect (N and P do not). Between layers, place a wire on metal, then add Via down.'],['Power and signals','Add VDD, GND, Input and Output. Use Toggle input to switch between 0 and 1. A red path is a short circuit.'],['Move around','With Select / rotate, drag to turn and tap a part to trace its wire. Pinch or scroll to zoom. Use two fingers or Shift-drag to pan.'],['Cells','Name your circuit and tap Save cell. Place it from the Cell library; its pins appear as gold terminals.'],['Simulation modes','Instant (default) shows the final result at once. Propagation delays each transistor stage so you can watch signals travel. Clocked also adds delays and drives every Clock part.'],['Using the clock','Place a Clock on a metal layer, choose Clocked, then type the frequency in Hz and press Enter. Too fast, and signals may not arrive before the next tick. In other modes, Toggle input flips the clock by hand.'],['Moving cells','With Select / rotate, drag a placed cell to move it. Wires outside the cell stay where they are. Drag empty space to rotate.'],['Keyboard','Ctrl+Z undo, Ctrl+Y redo, Ctrl+N new cell or project (Alt+N in a browser), Ctrl+Tab or PageUp/PageDown change layer, Ctrl+Shift+N add metal (Alt+Shift+N in a browser), Ctrl+S save cell, Ctrl+L library. S select, E erase, T toggle, 1 to 9 pick a tool, Q and R rotate, arrows pan, + and - zoom, F find circuit, Esc closes.'],['First exercise','Build an inverter: P transistor between VDD and output, N transistor between output and GND, one input on both gates.']];
+const ABOUT=[['Version','1.0.1'],['What it does','A simplified 3D sandbox for learning chip layout at the transistor level. Transistors act as switches, so there are power lines to wire but no voltages or resistors to set.'],['Developer','ZenPy101']];
+const ICON='data:image/png;base64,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';
+function emblem(){const i=el('img','');i.src=ICON;i.alt='';i.className='logo';return i}
+function page(title,rows){const m=$('#menu'),back=el('button','← Back',()=>menu());back.className='back';
+const box=(tag,cls,...kids)=>{const e=el(tag,'');e.className=cls;e.append(...kids);return e};
+if(title=='About')return m.replaceChildren(back,box('article','about',emblem(),el('h2','Silicon Simulator 3D'),box('span','ver','Version '+rows[0][1]),el('h3','Developer'),el('p',rows[2][1]),el('h3','Description'),el('p',rows[1][1])));
+const a=box('a','video',el('b','▶ Watch: how transistors work'),el('span','Video on YouTube'));a.href='https://www.youtube.com/watch?v=_Pqfjer8-O4';a.target='_blank';a.rel='noopener';
+m.replaceChildren(back,el('h2',title),a,box('div','steps',...rows.map(([h,t])=>box('article','',el('h3',h),el('p',t)))))}
+function lib(){const L=$('#lib'),note=el('p','');note.id='libmsg';L.hidden=false;L.replaceChildren(el('h2','Cell library'),el('button','Close',()=>L.hidden=true),el('button','New cell',()=>{L.hidden=true;A.newcell()}),note);
+if(!Object.keys(S.cells).length)L.append(el('p','No cells yet. Build something, name it and tap Save cell.'));
+for(const[id,c]of Object.entries(S.cells)){const v=ver(id,c.latest),row=el('div',''),pv=el('canvas',''),n=el('input',''),sel=el('select',''),T={};pv.width=pv.height=80;const x=pv.getContext('2d'),k=80/Math.max(v.w,v.h);flat(v,'',0,0,T,[]);
+for(const t of Object.values(T).sort((a,b)=>a.l-b.l)){x.fillStyle=t.pin||'VGIOC'.includes(t.t)?'#e0b43c':COL[t.t];x.fillRect(t.x*k,t.y*k,k-1,k-1)}
+n.value=c.name;n.onchange=()=>{const s=n.value.trim();if(!s||Object.values(S.cells).some(o=>o!==c&&o.name==s)){n.value=c.name;return say('Type an unused name.')}push();c.name=s;refresh()};
+sel.append(...Object.keys(c.ver).reverse().map(q=>new Option('v'+q,q)));
+row.append(pv,n,el('span',v.w+' × '+v.h),el('button','Use',()=>{pick=id;tool='cell';L.hidden=true;ui();say('Tap the grid to place '+c.name+'.')}),el('button','Edit',()=>{pick=id;L.hidden=true;A.edit()}),sel,el('button','Restore',()=>{pick=id;restoreV=sel.value;A.restore();const t=$('#msg').textContent;lib();say(t)}),el('button','Delete',()=>{pick=id;A.del();if(!S.cells[id])lib()}));L.append(row)}}
+$('#mode').onchange=e=>{mode=e.target.value;mem={};clk=0;nextStep=nextEdge=0;$('#clk').hidden=mode!='clock';refresh()};
+$('#freq').onchange=e=>{const v=Number(e.target.value.trim().replace(',','.'));if(v>=.1&&v<=5){freq=v;nextEdge=0}else say('Enter a frequency from 0.1 to 5 Hz.');e.target.value=freq};
+setInterval(()=>{if(mode=='instant'||!pid||document.hidden||!$('#menu').hidden||!$('#lib').hidden)return;const now=performance.now();if(mode=='clock'&&now>=nextEdge){clk^=1;nextEdge=now+500/freq;sim.changed=true}if(sim.changed&&now>=nextStep){nextStep=now+200;run();if(sim.changed)draw()}},50);
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>{stroking=false;if(busy){busy=false;draw()}});
+addEventListener('pagehide',()=>{flush();mirror()});document.addEventListener('visibilitychange',()=>{if(document.hidden){flush();mirror()}});
+lite=rd('ss3d-lite')=='1';$('[data-a=lite]').setAttribute('aria-pressed',lite);
+let bt;function backup(){clearTimeout(bt);bt=setTimeout(mirror,500)}
+function idb(md,fn){return new Promise(res=>{try{const o=indexedDB.open('ss3d',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>res(null);o.onsuccess=()=>{const tx=o.result.transaction('s',md),r=fn(tx.objectStore('s'));tx.oncomplete=()=>{o.result.close();res(r.result)};tx.onerror=()=>res(null)}}catch(e){res(null)}})}
+function mirror(){clearTimeout(bt);try{const d={};for(const k of Object.keys(localStorage))if(k.startsWith('ss3d')||k=='chip1')d[k]=localStorage.getItem(k);if(!d.ss3d)return;const s=J(d);idb('readwrite',o=>o.put(s,'all'));window.nativeStore?.save(s)}catch(e){}}
+async function restore(){navigator.storage?.persist?.().catch(()=>{});if(rd('ss3d'))return;try{const s=await window.nativeStore?.load()||await idb('readonly',o=>o.get('all'));if(s)for(const[k,v]of Object.entries(JSON.parse(s)))localStorage.setItem(k,v)}catch(e){}}
+cv.addEventListener('pointerdown',e=>{if(tool!='sel'||e.button||e.shiftKey||pts.size>1)return;for(let l=N()-1;l>=0;l--){const[x,y]=hit(e,l),i=doc().c.find(i=>{const v=ver(i.id,i.v);return l<=topL(v)&&inR(x,y,i,v)});if(i){d.move={i,l,x,y,ox:i.x,oy:i.y};break}}});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey,menuOn=!$('#menu').hidden,libOn=!$('#lib').hidden,press=t=>[...document.querySelectorAll('button')].find(b=>b.textContent==t)?.click(),stop=()=>e.preventDefault();
+if(k=='escape'){stop();if(libOn)$('#lib').hidden=true;else if(menuOn)press('← Back');else{tool='sel';ui()}return}
+if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+if(e.code=='KeyN'&&(c||e.altKey)){stop();if(e.shiftKey){if(!menuOn&&!libOn)press('+ Metal')}else if(menuOn)press('New project');else{$('#lib').hidden=true;A.newcell()}return}
+if(menuOn||libOn)return;
+if(c&&k=='tab'||k=='pageup'||k=='pagedown'){stop();layer=(layer+((k=='tab'?e.shiftKey:k=='pagedown')?-1:1)+N())%N();ui();draw();return}
+if(c){const f={z:e.shiftKey?A.redo:A.undo,y:A.redo,s:A.save,l:A.lib}[k];if(f){stop();f()}return}
+if(e.altKey)return;
+const t={s:'sel',e:'x',t:'tog'}[k],pan={arrowleft:[60,0],arrowright:[-60,0],arrowup:[0,60],arrowdown:[0,-60]}[k];
+if(t){tool=t;ui()}else if(/^[1-9]$/.test(k))$('#tools').children[k-1]?.click();else if(pan){stop();move(...pan);draw()}else if(k=='f')A.home();else{const f={q:A.l,r:A.r,'+':A['+'],'=':A['+'],'-':A['-']}[k];if(f){f();draw()}}});
+restore().then(()=>{I=JSON.parse(rd('ss3d')||'null');
+if(!I){I={list:{},next:1};const old=rd('chip1');if(old)add('ALU',old);else{demo();add('Example',J(S))}}
+menu();mirror()});
+</script>

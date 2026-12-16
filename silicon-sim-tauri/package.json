@@ -1,0 +1,11 @@
+{
+ "name": "silicon-simulator",
+ "private": true,
+ "version": "1.0.1",
+ "scripts": {
+  "tauri": "tauri"
+ },
+ "devDependencies": {
+  "@tauri-apps/cli": "^2"
+ }
+}
