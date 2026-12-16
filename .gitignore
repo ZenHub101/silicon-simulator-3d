@@ -1,2 +1,9 @@
 .agents/
 graphify-out/
+*.jks
+*.keystore
+keystore.properties
+local.properties
+*.apk
+build/
+dist/
