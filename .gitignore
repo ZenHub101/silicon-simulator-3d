@@ -4,6 +4,5 @@ graphify-out/
 *.keystore
 keystore.properties
 local.properties
-*.apk
 build/
 dist/
