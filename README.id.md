@@ -72,7 +72,7 @@ Menyimpan sel yang diubah akan membuat versi baru. Salinan yang sudah ditempatka
 Proyek disimpan di perangkat Anda, bukan di dalam program. Sel dimiliki oleh masing-masing proyek.
 
 - Gunakan **Export file** untuk mencadangkan proyek atau memindahkannya ke perangkat lain.
-- Di browser, PWA, atau aplikasi Android, proyek disimpan di `localStorage` dengan cadangan `IndexedDB` (`ss3d`); menghapus data situs/aplikasi akan menghapusnya.
+- Di browser, PWA, atau aplikasi Android, proyek disimpan di `localStorage` dengan cadangan `IndexedDB` (`ss3d`); menghapus data situs/aplikasi akan menghapusnya. **Export file** menyimpan ekspor proyek `.json` langsung ke folder Downloads perangkat Anda (di browser/PWA melalui unduhan blob `application/json`, dan di APK Android secara native melalui plugin `DownloadExport` ke `Downloads/`).
 - Di aplikasi desktop Windows dan Linux (`silicon-sim-tauri/`), data juga ditulis secara atomik ke `silicon-sim.json` di folder Documents Anda (atau direktori data aplikasi sebagai cadangan), dan **Export file** menyimpan file `.json` langsung ke folder Downloads Anda.
 
 ## Instalasi
@@ -150,7 +150,7 @@ Hasil build ditempatkan di `silicon-sim-tauri/src-tauri/target/release/` (dan `b
 
 ### APK Android (Capacitor + Gradle CLI)
 
-Proyek Android membungkus PWA root mandiri (`silicon-sim-tauri/www/`, **bukan** `silicon-sim-tauri/src/index.html` yang mengandalkan binding desktop `window.__TAURI__`) agar dapat berjalan offline di WebView Capacitor.
+Proyek Android membungkus PWA root mandiri (`silicon-sim-tauri/www/`, **bukan** `silicon-sim-tauri/src/index.html` yang mengandalkan binding desktop `window.__TAURI__`) agar dapat berjalan offline di WebView Capacitor. `MainActivity.java` mendaftarkan plugin Capacitor `DownloadExport` (dipertahankan melalui R8 di `proguard-rules.pro`) agar **Export file** menulis ekspor `.json` langsung ke folder `Downloads` ponsel (`MediaStore.Downloads` pada Android 10+, atau `Environment.DIRECTORY_DOWNLOADS` dengan izin `WRITE_EXTERNAL_STORAGE` `maxSdkVersion="28"` pada Android 6–9).
 
 **Prasyarat:**
 - Node.js

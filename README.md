@@ -72,7 +72,7 @@ Saving a changed cell creates a new version. Placed copies update automatically 
 Projects are stored on your device, not inside the program. Cells belong to one project.
 
 - Use **Export file** to back up a project or move it to another device.
-- In a browser, PWA, or Android app, projects are stored in `localStorage` with an `IndexedDB` (`ss3d`) backup; clearing site/app data erases them.
+- In a browser, PWA, or Android app, projects are stored in `localStorage` with an `IndexedDB` (`ss3d`) backup; clearing site/app data erases them. **Export file** saves `.json` project exports directly to your device's Downloads folder (in the browser/PWA via `application/json` blob download, and in the Android APK natively via the `DownloadExport` plugin into `Downloads/`).
 - In the Windows and Linux desktop apps (`silicon-sim-tauri/`), data is also written atomically to `silicon-sim.json` in your Documents folder (falling back to the app data directory), and **Export file** saves `.json` exports directly to your Downloads folder.
 
 ## Installing
@@ -150,7 +150,7 @@ Build outputs are placed in `silicon-sim-tauri/src-tauri/target/release/` (and `
 
 ### Android APK (Capacitor + Gradle CLI)
 
-The Android project wraps the standalone root PWA (`silicon-sim-tauri/www/`, **not** `silicon-sim-tauri/src/index.html` which expects desktop `window.__TAURI__` bindings) so it runs offline in Capacitor's WebView.
+The Android project wraps the standalone root PWA (`silicon-sim-tauri/www/`, **not** `silicon-sim-tauri/src/index.html` which expects desktop `window.__TAURI__` bindings) so it runs offline in Capacitor's WebView. `MainActivity.java` registers the `DownloadExport` Capacitor plugin (kept through R8 via `proguard-rules.pro`) so **Export file** writes `.json` exports directly to the phone's `Downloads` folder (`MediaStore.Downloads` on Android 10+, or `Environment.DIRECTORY_DOWNLOADS` with `WRITE_EXTERNAL_STORAGE` `maxSdkVersion="28"` on Android 6–9).
 
 **Prerequisites:**
 - Node.js

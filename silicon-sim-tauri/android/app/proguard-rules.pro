@@ -16,6 +16,13 @@
 # debugging stack traces.
 #-keepattributes SourceFile,LineNumberTable
 
+# Preserve Capacitor DownloadExportPlugin inner class in MainActivity
+-keep public class com.zenpy101.siliconsimulator3d.MainActivity$DownloadExportPlugin {
+    public *;
+    @com.getcapacitor.PluginMethod public *;
+    @com.getcapacitor.annotation.PermissionCallback *;
+}
+
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
